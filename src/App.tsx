@@ -3,9 +3,12 @@ import { LegalPageView } from './legal/LegalPageView';
 import { UpdateBanner } from './pwa/UpdateBanner';
 import { useRoute } from './routing/useRoute';
 import type { Route } from './routing/route';
+import { loadRole } from './start/startMemory';
+import { StartChoice } from './start/StartChoice';
 import { InvalidLink } from './student/InvalidLink';
 import { ReplyHint } from './student/ReplyHint';
 import { StudentArea } from './student/StudentArea';
+import { StudentHome } from './student/StudentHome';
 
 export function App() {
   const route = useRoute();
@@ -19,6 +22,15 @@ export function App() {
 
 function Area({ route }: { route: Route }) {
   switch (route.area) {
+    case 'start': {
+      const role = loadRole();
+      if (role === 'instructor') return <InstructorArea view="woche" />;
+      return role === 'student' ? <StudentHome /> : <StartChoice />;
+    }
+    case 'choice':
+      return <StartChoice />;
+    case 'studentHome':
+      return <StudentHome />;
     case 'instructor':
       return <InstructorArea view={route.view} />;
     case 'legal':
@@ -26,7 +38,7 @@ function Area({ route }: { route: Route }) {
     case 'student':
       return <StudentArea kind={route.kind} payload={route.payload} />;
     case 'reply':
-      return <ReplyHint kind={route.kind} />;
+      return <ReplyHint kind={route.kind} payload={route.payload} />;
     case 'invalidLink':
       return <InvalidLink />;
   }

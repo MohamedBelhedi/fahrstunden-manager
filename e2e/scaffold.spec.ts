@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test('navigates between all instructor views', async ({ page }) => {
-  await page.goto('./');
+  await page.goto('./#/woche');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Woche');
   for (const name of ['Wünsche', 'Zu senden', 'Schüler', 'Mehr']) {
     await page.getByRole('link', { name, exact: true }).click();
@@ -30,7 +30,7 @@ test('requests own files only and respects the CSP', async ({ page, baseURL }) =
   });
   page.on('pageerror', (error) => errors.push(error.message));
 
-  await page.goto('./');
+  await page.goto('./#/woche');
   await expect(page.locator('meta[http-equiv="Content-Security-Policy"]')).toHaveAttribute(
     'content',
     /connect-src 'self'/,
@@ -41,7 +41,7 @@ test('requests own files only and respects the CSP', async ({ page, baseURL }) =
 });
 
 test('page content does not scroll sideways', async ({ page }) => {
-  for (const hash of ['#/woche', '#/schueler', '#/einstellungen', '#/mehr', '#/datenschutz', '#/impressum', '#/senden', '#/absagen', '#/wuensche', '#w=abc', '#r=abc']) {
+  for (const hash of ['#/woche', '#/schueler', '#/einstellungen', '#/mehr', '#/datenschutz', '#/impressum', '#/senden', '#/absagen', '#/wuensche', '#/start', '#/meine-termine', '#w=abc', '#r=abc']) {
     await page.goto(`./${hash}`);
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -52,7 +52,7 @@ test('page content does not scroll sideways', async ({ page }) => {
 
 test('starts offline after the first visit', async ({ page, context, browserName }) => {
   test.skip(browserName === 'webkit', 'Playwright cannot serve service workers offline in WebKit');
-  await page.goto('./');
+  await page.goto('./#/woche');
   await page.evaluate(() => navigator.serviceWorker.ready);
   await context.setOffline(true);
   await page.reload();

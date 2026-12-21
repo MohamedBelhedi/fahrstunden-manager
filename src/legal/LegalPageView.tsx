@@ -80,7 +80,11 @@ function Privacy() {
       </p>
       <p>
         <strong>Schüler:</strong> Vor- und Nachname werden im eigenen Browser gemerkt (localStorage), damit du sie nur einmal
-        eintippen musst.
+        eintippen musst. Dort liegen auch der zuletzt geöffnete Wochen-Link und der letzte Link mit deinen festen Terminen,
+        damit du sie auf der Startseite wiederfindest.
+      </p>
+      <p>
+        Außerdem merkt sich die App, ob du sie als Fahrlehrer oder als Schüler öffnest.
       </p>
       <p>
         Für die Offline-Nutzung werden zusätzlich die Programmdateien der App gespeichert. Diese enthalten keine Daten von

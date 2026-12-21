@@ -2,8 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { INSTRUCTOR_VIEWS, MAX_LINK_LENGTH, parseHash } from './route';
 
 describe('parseHash', () => {
-  it.each(['', '#', '#/', '#/gibt-es-nicht'])('opens the instructor week for "%s"', (hash) => {
-    expect(parseHash(hash)).toEqual({ area: 'instructor', view: 'woche' });
+  it.each(['', '#', '#/'])('leaves the start without a link open for "%s"', (hash) => {
+    expect(parseHash(hash)).toEqual({ area: 'start' });
+  });
+
+  it('opens the choice, the student start page and the week for unknown views', () => {
+    expect(parseHash('#/start')).toEqual({ area: 'choice' });
+    expect(parseHash('#/meine-termine')).toEqual({ area: 'studentHome' });
+    expect(parseHash('#/gibt-es-nicht')).toEqual({ area: 'instructor', view: 'woche' });
   });
 
   it.each(INSTRUCTOR_VIEWS)('opens the instructor view "%s"', (view) => {
@@ -18,8 +24,8 @@ describe('parseHash', () => {
   it('recognises all four link types', () => {
     expect(parseHash('#w=aB-_1')).toEqual({ area: 'student', kind: 'week', payload: 'aB-_1' });
     expect(parseHash('#t=abc')).toEqual({ area: 'student', kind: 'appointments', payload: 'abc' });
-    expect(parseHash('#r=abc')).toEqual({ area: 'reply', kind: 'request' });
-    expect(parseHash('#c=abc')).toEqual({ area: 'reply', kind: 'cancellation' });
+    expect(parseHash('#r=abc')).toEqual({ area: 'reply', kind: 'request', payload: 'abc' });
+    expect(parseHash('#c=abc')).toEqual({ area: 'reply', kind: 'cancellation', payload: 'abc' });
   });
 
   it.each(['#w=', '#x=abc', '#w', '#irgendwas', '#w=<script>', '#w=a%20b'])(

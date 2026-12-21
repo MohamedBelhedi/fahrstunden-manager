@@ -3,6 +3,7 @@ import { removeOldData } from '../data/sending';
 import { useAppData, type AppDataState } from '../data/useAppData';
 import type { InstructorView } from '../routing/route';
 import { Page } from '../Page';
+import { saveRole } from '../start/startMemory';
 import { NavIcon, type NavIconName } from './NavIcon';
 import { ChargesView } from './ChargesView';
 import { OutboxView } from './OutboxView';
@@ -27,6 +28,7 @@ export function InstructorArea({ view }: { view: InstructorView }) {
   const state = useAppData();
   const openCount = state.status === 'ready' ? state.data.outbox.filter((message) => message.sentAt === null).length : 0;
   useEffect(() => {
+    saveRole('instructor');
     // Asks the browser not to evict the data when storage runs low.
     void navigator.storage?.persist?.().catch(() => undefined);
     // A failure shows up in the view as well, and the next start tries again.
@@ -89,6 +91,7 @@ function MoreMenu() {
     <ul className="menu">
       <li><a href="#/absagen">Kostenpflichtige Absagen</a></li>
       <li><a href="#/einstellungen">Einstellungen und Backup</a></li>
+      <li><a href="#/start">Ansicht wechseln</a></li>
       <li><a href="#/datenschutz">Datenschutz</a></li>
       <li><a href="#/impressum">Impressum</a></li>
     </ul>

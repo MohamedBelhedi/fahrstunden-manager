@@ -13,12 +13,16 @@ export const LEGAL_PAGES = ['datenschutz', 'impressum'] as const;
 export type LegalPage = (typeof LEGAL_PAGES)[number];
 
 export type Route =
+  /** Started without a link: the remembered role decides. */
+  | { area: 'start' }
+  | { area: 'choice' }
+  | { area: 'studentHome' }
   | { area: 'instructor'; view: InstructorView }
   | { area: 'legal'; page: LegalPage }
   /** Opened by a student: week link (#w=) or personal appointment link (#t=). */
   | { area: 'student'; kind: 'week' | 'appointments'; payload: string }
   /** Meant for the instructor app: request (#r=) or cancellation (#c=). */
-  | { area: 'reply'; kind: 'request' | 'cancellation' }
+  | { area: 'reply'; kind: 'request' | 'cancellation'; payload: string }
   | { area: 'invalidLink' };
 
 /** Maximum length of a complete link, see CLAUDE.md section 11. */
@@ -28,7 +32,9 @@ const BASE64URL = /^[A-Za-z0-9_-]+$/;
 
 export function parseHash(hash: string): Route {
   const value = hash.replace(/^#/, '');
-  if (value === '') return { area: 'instructor', view: 'woche' };
+  if (value === '' || value === '/') return { area: 'start' };
+  if (value === '/start') return { area: 'choice' };
+  if (value === '/meine-termine') return { area: 'studentHome' };
 
   if (value.startsWith('/')) {
     const path = value.slice(1);
@@ -47,9 +53,9 @@ export function parseHash(hash: string): Route {
     case 't=':
       return { area: 'student', kind: 'appointments', payload };
     case 'r=':
-      return { area: 'reply', kind: 'request' };
+      return { area: 'reply', kind: 'request', payload };
     case 'c=':
-      return { area: 'reply', kind: 'cancellation' };
+      return { area: 'reply', kind: 'cancellation', payload };
     default:
       return { area: 'invalidLink' };
   }

@@ -17,7 +17,7 @@ async function addStudent(page: Page, firstName: string, lastName: string) {
 }
 
 test('shows the upcoming week with the default slots', async ({ page }) => {
-  await page.goto('./');
+  await page.goto('./#/woche');
   await expect(page.getByText('Kommende Woche')).toBeVisible();
   await expect(day(page, 'Montag')).toContainText('21.12.2026');
   await expect(day(page, 'Montag')).toContainText('8 frei');
@@ -28,7 +28,7 @@ test('shows the upcoming week with the default slots', async ({ page }) => {
 });
 
 test('changes start and break of one day and keeps them after a reload', async ({ page }) => {
-  await page.goto('./');
+  await page.goto('./#/woche');
   await day(page, 'Montag').getByRole('button', { name: 'Zeiten' }).click();
   await page.getByLabel('08:30').check();
   await page.getByRole('button', { name: '15 min früher' }).click();
@@ -41,7 +41,7 @@ test('changes start and break of one day and keeps them after a reload', async (
 });
 
 test('does not accept a Friday after 17:30', async ({ page }) => {
-  await page.goto('./');
+  await page.goto('./#/woche');
   await day(page, 'Freitag').getByRole('button', { name: 'Zeiten' }).click();
   await page.getByLabel(/^Ende/).fill('17:45');
   await expect(page.getByRole('alert')).toContainText('spätestens um 17:30');
@@ -49,7 +49,7 @@ test('does not accept a Friday after 17:30', async ({ page }) => {
 });
 
 test('plans an exam and removes it again', async ({ page }) => {
-  await page.goto('./');
+  await page.goto('./#/woche');
   await day(page, 'Mittwoch').getByRole('button', { name: 'Prüfung' }).click();
   await page.getByRole('dialog').getByLabel('08:00–09:00').check();
   await page.getByRole('dialog').getByLabel('09:00–10:00').check();
@@ -62,7 +62,7 @@ test('plans an exam and removes it again', async ({ page }) => {
 });
 
 test('blocks a whole day', async ({ page }) => {
-  await page.goto('./');
+  await page.goto('./#/woche');
   await day(page, 'Samstag').getByRole('button', { name: 'Sperren' }).click();
   await page.getByLabel('Ganzer Tag').check();
   await page.getByRole('dialog').getByRole('button', { name: 'Sperren' }).click();

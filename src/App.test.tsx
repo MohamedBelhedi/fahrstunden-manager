@@ -9,17 +9,36 @@ function open(hash: string) {
   render(<App />);
 }
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
 
 describe('App', () => {
-  it('starts in the instructor area', () => {
+  it('asks who is there when started without a link', () => {
     open('');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Wer bist du?');
+    expect(screen.queryByRole('navigation')).toBeNull();
+  });
+
+  it.each([
+    ['#/woche', 'Woche'],
+    ['#/meine-termine', 'Deine Fahrstunden'],
+  ])('remembers the choice %s for the next start', (hash, title) => {
+    open(hash);
+    cleanup();
+    open('');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(title);
+  });
+
+  it('marks the current instructor view', () => {
+    open('#/woche');
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Woche');
     expect(screen.getByRole('link', { name: 'Woche' }).getAttribute('aria-current')).toBe('page');
   });
 
   it('follows hash changes', () => {
-    open('');
+    open('#/woche');
     act(() => {
       window.location.hash = '#/schueler';
       window.dispatchEvent(new HashChangeEvent('hashchange'));
