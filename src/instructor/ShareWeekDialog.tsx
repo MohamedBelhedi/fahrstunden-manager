@@ -5,6 +5,7 @@ import { encodeWeek } from '../links/weekLink';
 import { weekMessage } from '../messages/messages';
 import { Dialog, ErrorText } from '../ui/Dialog';
 import { ShareButtons } from '../ui/ShareButtons';
+import { markWeekShared } from './nextSteps';
 import { buildWeekOffer } from './weekOffer';
 
 interface ShareWeekDialogProps {
@@ -38,7 +39,7 @@ export function ShareWeekDialog({ data, weekId, isUpcoming, now, onClose }: Shar
           )}
           <p>{offer.freeSlots.length} freie Termine. Der Link enthält keine Namen und keine Sperrgründe außer „Prüfung“.</p>
           <p className="message">{text}</p>
-          <ShareButtons text={text} />
+          <ShareButtons text={text} onShared={() => void markWeekShared(data, weekId, now).catch(() => undefined)} />
           <p className="muted">
             Tipp: Nutze in WhatsApp eine Broadcast-Liste statt einer Gruppe. So sehen Schüler die Nummern der anderen nicht.
           </p>

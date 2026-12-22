@@ -9,10 +9,12 @@ import { ChargesView } from './ChargesView';
 import { OutboxView } from './OutboxView';
 import { RequestsView } from './RequestsView';
 import { SettingsView } from './SettingsView';
+import { StartView } from './StartView';
 import { StudentsView } from './StudentsView';
 import { WeekView } from './WeekView';
 
 const TITLES: Record<InstructorView, string> = {
+  uebersicht: 'Start',
   woche: 'Woche',
   wuensche: 'Wünsche',
   senden: 'Zu senden',
@@ -22,7 +24,7 @@ const TITLES: Record<InstructorView, string> = {
   einstellungen: 'Einstellungen und Backup',
 };
 
-const TABS: readonly NavIconName[] = ['woche', 'wuensche', 'senden', 'schueler', 'mehr'];
+const TABS: readonly NavIconName[] = ['uebersicht', 'woche', 'wuensche', 'senden', 'mehr'];
 
 export function InstructorArea({ view }: { view: InstructorView }) {
   const state = useAppData();
@@ -65,6 +67,8 @@ function Content({ view, state }: { view: InstructorView; state: AppDataState })
     );
   }
   switch (view) {
+    case 'uebersicht':
+      return <StartView data={state.data} />;
     case 'woche':
       return <WeekView data={state.data} />;
     case 'wuensche':
@@ -82,13 +86,14 @@ function Content({ view, state }: { view: InstructorView; state: AppDataState })
 
 function currentState(tab: NavIconName, view: InstructorView): 'page' | 'true' | undefined {
   if (tab === view) return 'page';
-  const isSubPage = view === 'absagen' || view === 'einstellungen';
+  const isSubPage = view === 'schueler' || view === 'absagen' || view === 'einstellungen';
   return tab === 'mehr' && isSubPage ? 'true' : undefined;
 }
 
 function MoreMenu() {
   return (
     <ul className="menu">
+      <li><a href="#/schueler">Schüler</a></li>
       <li><a href="#/absagen">Kostenpflichtige Absagen</a></li>
       <li><a href="#/einstellungen">Einstellungen und Backup</a></li>
       <li><a href="#/start">Ansicht wechseln</a></li>

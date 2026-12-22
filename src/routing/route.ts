@@ -1,4 +1,5 @@
 export const INSTRUCTOR_VIEWS = [
+  'uebersicht',
   'woche',
   'wuensche',
   'senden',

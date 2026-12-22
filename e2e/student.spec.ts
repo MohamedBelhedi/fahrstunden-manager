@@ -131,7 +131,7 @@ test('a student without a link never lands in the planner', async ({ page, brows
 
   await page.goto('about:blank');
   await page.goto(new URL('./', link).href);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Woche');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Start');
 });
 
 test('an opened reply link shows the wishes and the way into the plan', async ({ page }) => {

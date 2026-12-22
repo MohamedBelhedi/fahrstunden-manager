@@ -10,14 +10,21 @@ import { wishLabel } from './RequestList';
 
 const keyOf = ({ studentId, type }: PendingAnswer) => `${type}-${studentId}`;
 
+interface PrepareAnswersProps {
+  data: AppData;
+  weekId: LocalDate;
+  now: number;
+  isSecondary?: boolean;
+}
+
 /** Button with preview. Nothing is prepared before the instructor confirms the list. */
-export function PrepareAnswers({ data, weekId, now }: { data: AppData; weekId: LocalDate; now: number }) {
+export function PrepareAnswers({ data, weekId, now, isSecondary = false }: PrepareAnswersProps) {
   const [isOpen, setIsOpen] = useState(false);
   const pending = pendingAnswers(data, weekId, now);
   if (pending.length === 0 && !isOpen) return null;
   return (
     <>
-      <button type="button" className="primary paste" onClick={() => setIsOpen(true)}>
+      <button type="button" className={isSecondary ? undefined : 'primary paste'} onClick={() => setIsOpen(true)}>
         Antworten vorbereiten, KW {weekNumber(weekId)} ({pending.length})
       </button>
       {isOpen && <PrepareDialog data={data} weekId={weekId} now={now} pending={pending} onClose={() => setIsOpen(false)} />}

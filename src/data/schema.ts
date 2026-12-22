@@ -28,6 +28,9 @@ const template = (key: TemplateKey) =>
 export const DEFAULT_RETENTION_DAYS = 90;
 export const RETENTION_LIMITS = { min: 30, max: 730 } as const;
 
+/** The instructor can plan at most a year ahead. */
+export const MAX_SHARED_WEEKS = 60;
+
 export const settingsSchema = v.object({
   work: v.object({
     dayStart: minutes,
@@ -55,6 +58,8 @@ export const settingsSchema = v.object({
     v.pipe(v.number(), v.integer(), v.minValue(RETENTION_LIMITS.min), v.maxValue(RETENTION_LIMITS.max)),
     DEFAULT_RETENTION_DAYS,
   ),
+  /** Weeks whose link was handed to a messenger. Missing in older data. */
+  sharedWeeks: v.optional(v.pipe(v.array(date), v.maxLength(MAX_SHARED_WEEKS))),
   firstUsedAt: timestamp,
   lastBackupAt: v.nullable(timestamp),
   installHintDismissed: v.boolean(),

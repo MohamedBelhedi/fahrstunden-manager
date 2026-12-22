@@ -1,12 +1,15 @@
 import { expect, test } from '@playwright/test';
 
 test('navigates between all instructor views', async ({ page }) => {
-  await page.goto('./#/woche');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Woche');
-  for (const name of ['Wünsche', 'Zu senden', 'Schüler', 'Mehr']) {
+  await page.goto('./#/uebersicht');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Start');
+  for (const name of ['Woche', 'Wünsche', 'Zu senden', 'Mehr']) {
     await page.getByRole('link', { name, exact: true }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
   }
+  await page.getByRole('link', { name: /^Schüler/ }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Schüler');
+  await page.getByRole('link', { name: 'Mehr', exact: true }).click();
   await page.getByRole('link', { name: 'Einstellungen und Backup' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Einstellungen und Backup');
 });
@@ -41,7 +44,7 @@ test('requests own files only and respects the CSP', async ({ page, baseURL }) =
 });
 
 test('page content does not scroll sideways', async ({ page }) => {
-  for (const hash of ['#/woche', '#/schueler', '#/einstellungen', '#/mehr', '#/datenschutz', '#/impressum', '#/senden', '#/absagen', '#/wuensche', '#/start', '#/meine-termine', '#w=abc', '#r=abc']) {
+  for (const hash of ['#/uebersicht', '#/woche', '#/schueler', '#/einstellungen', '#/mehr', '#/datenschutz', '#/impressum', '#/senden', '#/absagen', '#/wuensche', '#/start', '#/meine-termine', '#w=abc', '#r=abc']) {
     await page.goto(`./${hash}`);
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

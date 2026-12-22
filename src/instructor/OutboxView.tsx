@@ -2,11 +2,12 @@ import { useState } from 'react';
 import { studentName } from '../data/planning';
 import type { AppData, OutboxMessage } from '../data/schema';
 import { discardMessage, markSent } from '../data/sending';
-import { addDays, formatDate, formatTime, instantToBerlin, mondayOf } from '../domain/time';
+import { formatDate, formatTime, instantToBerlin } from '../domain/time';
 import { TEMPLATES } from '../messages/templates';
 import { ShareButtons } from '../ui/ShareButtons';
 import { useAction } from '../ui/useAction';
 import { useNow } from '../ui/useNow';
+import { plannedWeeks } from './nextSteps';
 import { messageText } from './outboxText';
 import { PrepareAnswers } from './PrepareAnswers';
 import { UndoBar } from './UndoBar';
@@ -19,17 +20,18 @@ export function OutboxView({ data }: { data: AppData }) {
   const open = data.outbox.filter((m) => m.sentAt === null).sort((a, b) => a.createdAt - b.createdAt);
   const sent = data.outbox.filter((m) => m.sentAt !== null).sort((a, b) => b.sentAt! - a.sentAt!).slice(0, MAX_SENT_SHOWN);
 
-  const thisWeek = mondayOf(instantToBerlin(now).date);
-  const weeks = [...new Set([
-    ...data.appointments.filter((a) => a.status === 'confirmed').map((a) => mondayOf(a.date)),
-    ...data.requests.filter((r) => r.status === 'open').map((r) => r.weekId),
-  ])].filter((weekId) => weekId >= thisWeek && weekId <= addDays(thisWeek, 7 * 52)).sort();
+  const weeks = plannedWeeks(data, now);
   const isForEveryone = open.some((m) => m.studentId === null);
 
   return (
     <>
       {weeks.map((weekId) => <PrepareAnswers key={weekId} data={data} weekId={weekId} now={now} />)}
-      {open.length === 0 && <p className="card">Zurzeit liegt keine Nachricht zum Senden bereit.</p>}
+      {open.length === 0 && (
+        <div className="card">
+          <p>Zurzeit liegt keine Nachricht zum Senden bereit.</p>
+          <p><a href="#/uebersicht">Was ist als Nächstes zu tun?</a></p>
+        </div>
+      )}
       {open.length > 0 && (
         <p className="muted">Die App kann nicht prüfen, ob eine Nachricht wirklich gesendet wurde. Hake sie deshalb danach selbst ab.</p>
       )}

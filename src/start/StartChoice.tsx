@@ -8,7 +8,7 @@ export function StartChoice() {
         <p>Die App merkt sich deine Wahl auf diesem Gerät.</p>
         <ul className="menu">
           <li><a href="#/meine-termine">Ich bin Fahrschüler</a></li>
-          <li><a href="#/woche">Ich bin Fahrlehrer</a></li>
+          <li><a href="#/uebersicht">Ich bin Fahrlehrer</a></li>
         </ul>
       </Page>
       <LegalFooter />

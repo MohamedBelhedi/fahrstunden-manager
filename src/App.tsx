@@ -24,7 +24,7 @@ function Area({ route }: { route: Route }) {
   switch (route.area) {
     case 'start': {
       const role = loadRole();
-      if (role === 'instructor') return <InstructorArea view="woche" />;
+      if (role === 'instructor') return <InstructorArea view="uebersicht" />;
       return role === 'student' ? <StudentHome /> : <StartChoice />;
     }
     case 'choice':

@@ -303,6 +303,7 @@ dialog > h2 { margin-top: 0; font-size: 1.25rem; }
 }
 
 .paste { width: 100%; margin-bottom: 16px; }
+.paste-next { display: flex; justify-content: center; margin-bottom: 16px; }
 .requests { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 16px; margin-top: 8px; }
 .requests .card { margin: 0; }
 .requests h3 { margin: 0; overflow-wrap: anywhere; }
@@ -352,3 +353,20 @@ summary { min-height: var(--tap); padding: 12px 0; font-weight: 600; cursor: poi
 .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .card a { overflow-wrap: anywhere; }
+
+.next-step { border: 2px solid var(--accent); }
+.next-step h2 { margin: 0 0 8px; font-size: 1.35rem; line-height: 1.25; }
+.next-step > .muted { margin-bottom: 4px; font-size: 0.9rem; }
+.next-step > button, .next-step > .button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 60px;
+  margin: 0;
+  font-size: 1.1rem;
+}
+.next-step > button + p { margin-bottom: 0; }
+.more-steps { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 16px; }
+.more-steps button, .more-steps .button { justify-content: center; width: 100%; margin: 0; }
+.button.secondary { border: 1px solid var(--border); background: var(--surface); color: var(--text); }

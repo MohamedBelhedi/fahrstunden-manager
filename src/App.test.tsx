@@ -22,7 +22,8 @@ describe('App', () => {
   });
 
   it.each([
-    ['#/woche', 'Woche'],
+    ['#/uebersicht', 'Start'],
+    ['#/woche', 'Start'],
     ['#/meine-termine', 'Deine Fahrstunden'],
   ])('remembers the choice %s for the next start', (hash, title) => {
     open(hash);
