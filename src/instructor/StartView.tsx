@@ -4,8 +4,9 @@ import type { AppData } from '../data/schema';
 import { formatDate, upcomingWeek, weekNumber } from '../domain/time';
 import { isAppleMobile } from '../start/device';
 import { useNow } from '../ui/useNow';
-import { nextStep, openTasks, type NextStep, type Task } from './nextSteps';
+import { nextStep, offerChanges, openTasks, type NextStep, type Task } from './nextSteps';
 import { Notices } from './Notices';
+import { OutdatedLink } from './OutdatedLink';
 import { PasteDialog } from './PasteDialog';
 import { PrepareAnswers } from './PrepareAnswers';
 import { ShareWeekDialog } from './ShareWeekDialog';
@@ -21,7 +22,8 @@ export function StartView({ data }: { data: AppData }) {
   const step = nextStep(data, now);
   const otherTasks = openTasks(data, now).slice(1);
   const weekId = upcomingWeek(now);
-  const canShare = step.kind !== 'share' && buildWeekOffer(data, weekId, now).freeSlots.length > 0;
+  // The notice about an outdated link already offers this.
+  const canShare = step.kind !== 'share' && !offerChanges(data, weekId, now) && buildWeekOffer(data, weekId, now).freeSlots.length > 0;
   const wasShared = data.settings.sharedWeeks?.includes(weekId) ?? false;
   const share = () => setDialog('share');
   const paste = () => setDialog('paste');
@@ -31,6 +33,8 @@ export function StartView({ data }: { data: AppData }) {
       <section className="card next-step" aria-label="Nächster Schritt">
         <NextStepCard data={data} step={step} now={now} onShare={share} onPaste={paste} />
       </section>
+
+      <OutdatedLink data={data} weekId={weekId} now={now} onShare={share} />
 
       {(otherTasks.length > 0 || canShare || step.kind !== 'wait') && (
         <section aria-label="Außerdem möglich">

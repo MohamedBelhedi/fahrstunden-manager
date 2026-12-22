@@ -2,12 +2,12 @@ import { useState } from 'react';
 import { studentName } from '../data/planning';
 import type { AppData, OutboxMessage } from '../data/schema';
 import { discardMessage, markSent } from '../data/sending';
-import { formatDate, formatTime, instantToBerlin } from '../domain/time';
 import { TEMPLATES } from '../messages/templates';
+import { timeLabel } from '../ui/labels';
 import { ShareButtons } from '../ui/ShareButtons';
 import { useAction } from '../ui/useAction';
 import { useNow } from '../ui/useNow';
-import { plannedWeeks } from './nextSteps';
+import { markWeekShared, plannedWeeks } from './nextSteps';
 import { messageText } from './outboxText';
 import { PrepareAnswers } from './PrepareAnswers';
 import { UndoBar } from './UndoBar';
@@ -45,7 +45,11 @@ export function OutboxView({ data }: { data: AppData }) {
         {open.map((message) => (
           <OpenMessage
             key={message.id} data={data} message={message} now={now} busy={busy}
-            onSent={(text) => run(() => markSent(message.id, text))}
+            onSent={(text) => run(async () => {
+              await markSent(message.id, text);
+              // This message brings everyone a new link to the week.
+              if (message.type === 'slot_free' && message.weekId) await markWeekShared(data, message.weekId, now);
+            })}
             onDiscard={() => run(() => discardMessage(message.id))}
           />
         ))}
@@ -71,11 +75,6 @@ export function OutboxView({ data }: { data: AppData }) {
 
 const recipient = (data: AppData, { studentId }: OutboxMessage) => (studentId ? studentName(data, studentId) : 'An alle');
 
-export function timeLabel(instant: number): string {
-  const { date, minutes } = instantToBerlin(instant);
-  return `${formatDate(date)}, ${formatTime(minutes)}`;
-}
-
 interface OpenMessageProps {
   data: AppData;
   message: OutboxMessage;
@@ -86,12 +85,14 @@ interface OpenMessageProps {
 }
 
 export function OpenMessage({ data, message, now, busy, onSent, onDiscard }: OpenMessageProps) {
-  /** The text that was handed to the messenger. The plan may change before it is checked off. */
-  const [sharedText, setSharedText] = useState<string | null>(null);
+  /** What was handed to the messenger. The plan may change before it is checked off. */
+  const [shared, setShared] = useState<{ text: string; content: string | null } | null>(null);
   const text = messageText(data, message, now);
+  /** Without the time in the link, which moves on every minute. */
+  const content = messageText(data, message, now, 0);
   const name = recipient(data, message);
   const phone = data.students.find(({ id }) => id === message.studentId)?.phone ?? '';
-  const hasChanged = sharedText !== null && text !== null && sharedText !== text;
+  const hasChanged = shared !== null && text !== null && shared.content !== content;
   return (
     <li className="card" aria-label={`${TEMPLATES[message.type].label}: ${name}`}>
       <h2>{name}</h2>
@@ -101,7 +102,7 @@ export function OpenMessage({ data, message, now, busy, onSent, onDiscard }: Ope
       ) : (
         <>
           <p className="message">{text}</p>
-          <ShareButtons text={text} phone={phone} onShared={() => setSharedText(text)} />
+          <ShareButtons text={text} phone={phone} onShared={() => setShared({ text, content })} />
           {hasChanged && (
             <p className="warning" role="alert">Der Plan hat sich seit dem Teilen geändert. Schicke die neue Fassung.</p>
           )}
@@ -110,8 +111,8 @@ export function OpenMessage({ data, message, now, busy, onSent, onDiscard }: Ope
       <div className="choices">
         {text !== null && (
           <button
-            type="button" className={sharedText !== null && !hasChanged ? 'primary' : undefined} disabled={busy || hasChanged}
-            aria-label={`Nachricht an ${name} gesendet, abhaken`} onClick={() => onSent(text)}
+            type="button" className={shared !== null && !hasChanged ? 'primary' : undefined} disabled={busy || hasChanged}
+            aria-label={`Nachricht an ${name} gesendet, abhaken`} onClick={() => onSent(shared?.text ?? text)}
           >
             ✓ Gesendet, abhaken
           </button>

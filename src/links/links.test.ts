@@ -39,6 +39,13 @@ describe('week link', () => {
     expect(link.length).toBeLessThan(400);
   });
 
+  it('states when it was made; older links without that stay readable', () => {
+    const made = decodeWeek(encodeWeek({ ...offer, asOf: FRIDAY_BEFORE + 59_999 }));
+    expect(made.ok && made.value.asOf).toBe(FRIDAY_BEFORE);
+    expect(decodeWeek(encodeWeek({ ...offer, asOf: null }))).toEqual({ ok: true, value: { ...offer, asOf: null } });
+    expect(decodeWeek(encodeWeek({ ...offer, asOf: 1e15 }))).toEqual({ ok: false, reason: 'broken' });
+  });
+
   it('contains neither names nor reasons, only exams', () => {
     const readable = JSON.stringify(decodeWeek(encodeWeek(offer)));
     for (const secret of ['Zacharias', 'Beispielname', 'Krank', 'Geheimnotiz', 'unavailable']) {

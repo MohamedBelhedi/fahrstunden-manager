@@ -8,18 +8,23 @@ import { encodeWeek } from '../links/weekLink';
 import { changedMessage, confirmationMessage, noSlotMessage, slotFreeMessage } from '../messages/messages';
 import { buildWeekOffer } from './weekOffer';
 
-/** The message as it should be sent now, or null if it no longer applies. */
-export function messageText(data: AppData, message: OutboxMessage, now: number): string | null {
+/**
+ * The message as it should be sent now, or null if it no longer applies.
+ * `asOf` is the time that week links state; fix it to compare two versions by content.
+ */
+export function messageText(data: AppData, message: OutboxMessage, now: number, asOf = now): string | null {
   if (message.text !== '') return message.text;
   try {
-    return writeText(data, message, now);
+    return writeText(data, message, now, asOf);
   } catch (error) {
     if (error instanceof LinkTooLongError) return null;
     throw error;
   }
 }
 
-function writeText(data: AppData, { type, studentId, weekId, appointmentId, slot }: OutboxMessage, now: number): string | null {
+function writeText(
+  data: AppData, { type, studentId, weekId, appointmentId, slot }: OutboxMessage, now: number, asOf: number,
+): string | null {
   const texts = data.settings.messages;
   const isAhead = ({ date, start }: { date: LocalDate; start: number }) => berlinToInstant(date, start) > now;
   switch (type) {
@@ -35,20 +40,20 @@ function writeText(data: AppData, { type, studentId, weekId, appointmentId, slot
       return link && changedMessage(texts, appointment.announced, appointment, link);
     }
     case 'no_slot':
-      return weekId && !isWeekOver(weekId, now) ? noSlotMessage(texts, weekLink(data, weekId, now)) : null;
+      return weekId && !isWeekOver(weekId, now) ? noSlotMessage(texts, weekLink(data, weekId, now, asOf)) : null;
     case 'slot_free': {
       if (!weekId || !slot) return null;
       // The link offers whole lessons, so name the one that really became free.
       const free = buildWeekOffer(data, weekId, now).freeSlots.find((f) => f.date === slot.date && overlaps(f, slot));
-      return free ? slotFreeMessage(texts, free, weekLink(data, weekId, now)) : null;
+      return free ? slotFreeMessage(texts, free, weekLink(data, weekId, now, asOf)) : null;
     }
     default:
       return null;
   }
 }
 
-const weekLink = (data: AppData, weekId: LocalDate, now: number) =>
-  buildLink('w', encodeWeek(buildWeekOffer(data, weekId, now)));
+const weekLink = (data: AppData, weekId: LocalDate, now: number, asOf: number) =>
+  buildLink('w', encodeWeek({ ...buildWeekOffer(data, weekId, now), asOf }));
 
 /**
  * Personal link with the student's coming appointments. Appointments of other weeks

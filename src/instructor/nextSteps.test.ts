@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import type { AppData, OutboxMessage } from '../data/schema';
 import { testAppointment, testStudent } from '../data/testData';
 import { DEFAULT_WORK_SETTINGS } from '../domain/schedule';
-import { nextStep, openTasks } from './nextSteps';
+import { nextStep, offerChanges, openTasks } from './nextSteps';
+import { messageText } from './outboxText';
+import { buildWeekOffer } from './weekOffer';
 
 const NOW = Date.parse('2026-12-18T18:00:00Z');
 const MONDAY = '2026-12-21';
@@ -50,4 +52,35 @@ describe('nextStep', () => {
   it('ignores past weeks', () => {
     expect(openTasks({ ...base, requests: [request('r', 'a', '2026-12-07')] }, NOW)).toEqual([]);
   });
+});
+
+describe('offerChanges', () => {
+  const lesson = testAppointment('x', 'a', MONDAY, 9);
+  const before = { ...base, appointments: [lesson] };
+  const settings = { ...base.settings, sharedOffers: [{ weekId: MONDAY, slots: buildWeekOffer(before, MONDAY, NOW).freeSlots }] };
+  const slot = (start: number) => ({ date: MONDAY, start: start * 60, end: (start + 1) * 60 });
+
+  it('finds nothing while the link is right, and nothing for weeks without a known link', () => {
+    expect(offerChanges({ ...before, settings }, MONDAY, NOW)).toBeNull();
+    expect(offerChanges({ ...before, settings }, LATER, NOW)).toBeNull();
+    expect(offerChanges(before, MONDAY, NOW)).toBeNull();
+  });
+
+  it('names the slot that a longer appointment takes away', () => {
+    const longer = { ...before, settings, appointments: [{ ...lesson, end: 630 }] };
+    expect(offerChanges(longer, MONDAY, NOW)).toEqual({ taken: [slot(10)], added: [] });
+  });
+
+  it('names slots that became free, but none that have started', () => {
+    const cancelled = { ...before, settings, appointments: [] };
+    expect(offerChanges(cancelled, MONDAY, NOW)).toEqual({ taken: [], added: [slot(9)] });
+    expect(offerChanges(cancelled, MONDAY, Date.parse('2026-12-21T08:30:00Z'))).toBeNull();
+  });
+});
+
+it('the time in a week link does not count as a change of the message', () => {
+  const message: OutboxMessage = { ...confirmation, type: 'no_slot' };
+  const later = NOW + 5 * 60_000;
+  expect(messageText(base, message, later)).not.toBe(messageText(base, message, NOW));
+  expect(messageText(base, message, later, 0)).toBe(messageText(base, message, NOW, 0));
 });

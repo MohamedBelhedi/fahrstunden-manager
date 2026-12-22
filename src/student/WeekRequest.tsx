@@ -8,7 +8,7 @@ import { slotKey, WORKING_DAYS, type Slot } from '../links/slots';
 import type { WeekOffer } from '../links/weekLink';
 import { requestMessage } from '../messages/messages';
 import { Dialog } from '../ui/Dialog';
-import { rangeLabel } from '../ui/labels';
+import { rangeLabel, timeLabel } from '../ui/labels';
 import { ShareButtons } from '../ui/ShareButtons';
 import { useNow } from '../ui/useNow';
 import { loadOwnName, saveOwnName } from './ownName';
@@ -54,6 +54,11 @@ export function WeekRequest({ offer }: { offer: WeekOffer }) {
       <p>
         Woche vom {formatDate(offer.weekId)} bis {formatDate(addDays(offer.weekId, WORKING_DAYS - 1))}
       </p>
+      {offer.asOf !== null && (
+        <p className="muted">
+          Stand: {timeLabel(offer.asOf)} Uhr. Hast du danach einen neuen Link bekommen? Dann nimm den neuen.
+        </p>
+      )}
       <div className="notice">
         <p><strong>{NOT_BOOKED}</strong></p>
         <p>Andere wählen vielleicht denselben Termin. Dein Fahrlehrer entscheidet.</p>

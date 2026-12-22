@@ -2,7 +2,7 @@ import { studentName } from '../data/planning';
 import type { AppData, StoredAppointment } from '../data/schema';
 import { liftCharge, setSettled } from '../data/sending';
 import { useAction } from '../ui/useAction';
-import { timeLabel } from './OutboxView';
+import { timeLabel } from '../ui/labels';
 import { wishLabel } from './RequestList';
 import { UndoBar } from './UndoBar';
 

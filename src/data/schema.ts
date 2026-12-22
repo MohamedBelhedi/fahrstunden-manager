@@ -30,6 +30,8 @@ export const RETENTION_LIMITS = { min: 30, max: 730 } as const;
 
 /** The instructor can plan at most a year ahead. */
 export const MAX_SHARED_WEEKS = 60;
+/** Six days of 15-minute lessons around the clock. */
+const MAX_SLOTS_PER_WEEK = 6 * 24 * 4;
 
 export const settingsSchema = v.object({
   work: v.object({
@@ -60,6 +62,11 @@ export const settingsSchema = v.object({
   ),
   /** Weeks whose link was handed to a messenger. Missing in older data. */
   sharedWeeks: v.optional(v.pipe(v.array(date), v.maxLength(MAX_SHARED_WEEKS))),
+  /** Free slots in the last link of each shared week, to notice when that link is outdated. Missing in older data. */
+  sharedOffers: v.optional(v.pipe(
+    v.array(v.object({ weekId: date, slots: v.pipe(v.array(slot), v.maxLength(MAX_SLOTS_PER_WEEK)) })),
+    v.maxLength(MAX_SHARED_WEEKS),
+  )),
   firstUsedAt: timestamp,
   lastBackupAt: v.nullable(timestamp),
   installHintDismissed: v.boolean(),

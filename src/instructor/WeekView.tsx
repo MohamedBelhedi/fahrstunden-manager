@@ -3,6 +3,7 @@ import type { AppData } from '../data/schema';
 import { isWeekOver, upcomingWeek, type LocalDate } from '../domain/time';
 import { useNow } from '../ui/useNow';
 import { Notices } from './Notices';
+import { OutdatedLink } from './OutdatedLink';
 import { ShareWeekDialog } from './ShareWeekDialog';
 import { WeekBoard } from './WeekBoard';
 import { WeekNav } from './WeekNav';
@@ -21,6 +22,7 @@ export function WeekView({ data }: { data: AppData }) {
       {!isWeekOver(monday, now) && (
         <button type="button" className="primary share-week" onClick={() => setIsSharing(true)}>Woche teilen</button>
       )}
+      <OutdatedLink data={data} weekId={monday} now={now} onShare={() => setIsSharing(true)} />
       <WeekBoard data={data} monday={monday} now={now} />
       {isSharing && (
         <ShareWeekDialog data={data} weekId={monday} isUpcoming={monday === upcoming} now={now} onClose={() => setIsSharing(false)} />

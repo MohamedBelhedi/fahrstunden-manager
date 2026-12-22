@@ -1,7 +1,8 @@
 import { updateSettings } from '../data/repository';
 import { MAX_SHARED_WEEKS, type AppData } from '../data/schema';
 import { pendingAnswers } from '../data/sending';
-import { addDays, instantToBerlin, mondayOf, upcomingWeek, type LocalDate } from '../domain/time';
+import { addDays, berlinToInstant, instantToBerlin, mondayOf, upcomingWeek, type LocalDate } from '../domain/time';
+import { slotKey, type Slot } from '../links/slots';
 import { messageText } from './outboxText';
 import { buildWeekOffer } from './weekOffer';
 
@@ -50,9 +51,35 @@ export function nextStep(data: AppData, now: number): NextStep {
   return buildWeekOffer(data, weekId, now).freeSlots.length > 0 ? { kind: 'share', weekId } : { kind: 'wait', reason: 'full' };
 }
 
-/** Remembers that the week was handed to a messenger. Past weeks are dropped. */
+export interface OfferChanges {
+  /** Offered in the last link, but no longer free. */
+  taken: Slot[];
+  /** Free now, but missing in the last link. */
+  added: Slot[];
+}
+
+/** How the plan differs from the last link of the week, or null if that link is still right. */
+export function offerChanges(data: AppData, weekId: LocalDate, now: number): OfferChanges | null {
+  const shared = data.settings.sharedOffers?.find((offer) => offer.weekId === weekId);
+  if (!shared) return null;
+  const free = buildWeekOffer(data, weekId, now).freeSlots;
+  const without = (slots: readonly Slot[], others: readonly Slot[]) => {
+    const keys = new Set(others.map(slotKey));
+    return slots.filter((slot) => berlinToInstant(slot.date, slot.start) > now && !keys.has(slotKey(slot)));
+  };
+  const changes = { taken: without(shared.slots, free), added: without(free, shared.slots) };
+  return changes.taken.length + changes.added.length > 0 ? changes : null;
+}
+
+/** Remembers the week and its free slots as handed to a messenger. Past weeks are dropped. */
 export function markWeekShared(data: AppData, weekId: LocalDate, now: number): Promise<void> {
   const thisWeek = mondayOf(instantToBerlin(now).date);
-  const others = (data.settings.sharedWeeks ?? []).filter((other) => other >= thisWeek && other !== weekId);
-  return updateSettings({ sharedWeeks: [...others, weekId].slice(-MAX_SHARED_WEEKS) });
+  const isOther = (other: LocalDate) => other >= thisWeek && other !== weekId;
+  const weeks = (data.settings.sharedWeeks ?? []).filter(isOther);
+  const offers = (data.settings.sharedOffers ?? []).filter((offer) => isOther(offer.weekId));
+  const slots = buildWeekOffer(data, weekId, now).freeSlots;
+  return updateSettings({
+    sharedWeeks: [...weeks, weekId].slice(-MAX_SHARED_WEEKS),
+    sharedOffers: [...offers, { weekId, slots }].slice(-MAX_SHARED_WEEKS),
+  });
 }

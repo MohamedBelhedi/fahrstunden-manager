@@ -7,7 +7,7 @@ import { buildDayView } from './dayView';
 /** What students may see: times only, no names and no reasons other than exams. */
 export function buildWeekOffer(data: AppData, weekId: LocalDate, now: number): WeekOffer {
   const offer: WeekOffer = {
-    weekId, phone: data.settings.phone, maxPerWeek: data.settings.maxPerWeek, freeSlots: [], blocks: [],
+    weekId, phone: data.settings.phone, maxPerWeek: data.settings.maxPerWeek, freeSlots: [], blocks: [], asOf: now,
   };
   for (let offset = 0; offset < WORKING_DAYS; offset++) {
     const date = addDays(weekId, offset);
