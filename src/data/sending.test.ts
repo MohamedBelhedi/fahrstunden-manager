@@ -7,10 +7,10 @@ import { messageText } from '../instructor/outboxText';
 import { decodeAppointments } from '../links/appointmentsLink';
 import { decodeWeek } from '../links/weekLink';
 import { DB_NAME, getDb } from './db';
-import { cancelAppointment, changeAppointment, countInWeek, importReplies, placeAppointment, swapAppointments } from './planning';
+import { cancelAppointment, changeAppointment, countInWeek, importReplies, placeAppointment, PlacementError, swapAppointments } from './planning';
 import { applyDayChange, replaceAll } from './repository';
 import { appDataSchema, type AppData, type StoredAppointment } from './schema';
-import { discardMessage, liftCharge, markSent, openCharges, pendingAnswers, prepareAnswers, removeOldData, setSettled } from './sending';
+import { acceptWish, discardMessage, liftCharge, markSent, openCharges, pendingAnswers, prepareAnswers, removeOldData, setSettled } from './sending';
 import { loadAll, StalePreviewError, undoLastStep } from './steps';
 import { testAppointment, testStudent } from './testData';
 
@@ -43,6 +43,43 @@ beforeEach(async () => {
   await replaceAll(base);
 });
 afterEach(() => vi.restoreAllMocks());
+
+describe('acceptWish', () => {
+  const wish = {
+    id: '00000000-0000-4000-8000-000000000001', weekId: MONDAY, firstName: 'Test', lastName: 'Neu',
+    slots: [slot(TUESDAY, 480), slot(TUESDAY, 540), slot(MONDAY, 540)],
+  };
+  const item = { request: wish, studentId: null, replaceConfirmed: false };
+
+  it('stores student, appointment and confirmation in one step that can be undone', async () => {
+    await acceptWish('Test Neu', item, wish.slots[0]!);
+    const data = await loadAll();
+    const student = data.students.find((s) => s.lastName === 'Neu')!;
+    expect(data.requests).toMatchObject([{ id: wish.id, studentId: student.id, status: 'done' }]);
+    expect(data.appointments.filter((a) => a.studentId === student.id)).toMatchObject([{ date: TUESDAY, start: 480 }]);
+    expect((await open()).filter((m) => m.type === 'confirmation')).toMatchObject([{ studentId: student.id, now: expect.stringContaining('08:00') }]);
+    await undoLastStep();
+    expect(await loadAll()).toEqual(base);
+  });
+
+  it('a second time extends the same message and creates no second student', async () => {
+    await acceptWish('Test Neu', item, wish.slots[0]!);
+    await acceptWish('Test Neu', item, wish.slots[1]!);
+    const data = await loadAll();
+    expect(data.students).toHaveLength(3);
+    expect(data.outbox).toHaveLength(1);
+    expect((await open())[0]!.now).toContain('09:00');
+  });
+
+  it('changes nothing if the time is taken, was not wished for or would replace wishes unasked', async () => {
+    await expect(acceptWish('Test Neu', item, wish.slots[2]!)).rejects.toThrow(PlacementError);
+    await expect(acceptWish('Test Neu', item, slot(TUESDAY, 600))).rejects.toThrow(StalePreviewError);
+    const withWish = { ...base, requests: [request('r1', 'a', slot(TUESDAY, 600))] };
+    await replaceAll(withWish);
+    await expect(acceptWish('Test', { ...item, studentId: 'a' }, wish.slots[0]!)).rejects.toThrow(StalePreviewError);
+    expect(await loadAll()).toEqual(withWish);
+  });
+});
 
 describe('answers of the week', () => {
   it('prepares confirmations and refusals and closes the wishes', async () => {

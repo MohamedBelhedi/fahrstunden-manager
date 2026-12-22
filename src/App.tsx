@@ -1,3 +1,4 @@
+import { AcceptPage } from './instructor/AcceptPage';
 import { InstructorArea } from './instructor/InstructorArea';
 import { LegalPageView } from './legal/LegalPageView';
 import { UpdateBanner } from './pwa/UpdateBanner';
@@ -6,7 +7,7 @@ import type { Route } from './routing/route';
 import { loadRole } from './start/startMemory';
 import { StartChoice } from './start/StartChoice';
 import { InvalidLink } from './student/InvalidLink';
-import { ReplyHint } from './student/ReplyHint';
+import { ReplyPage } from './student/ReplyPage';
 import { StudentArea } from './student/StudentArea';
 import { StudentHome } from './student/StudentHome';
 
@@ -38,7 +39,9 @@ function Area({ route }: { route: Route }) {
     case 'student':
       return <StudentArea kind={route.kind} payload={route.payload} />;
     case 'reply':
-      return <ReplyHint kind={route.kind} payload={route.payload} />;
+      return <ReplyPage key={route.payload} kind={route.kind} payload={route.payload} />;
+    case 'accept':
+      return <AcceptPage key={route.payload} kind={route.kind} payload={route.payload} />;
     case 'invalidLink':
       return <InvalidLink />;
   }

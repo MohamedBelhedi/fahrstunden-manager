@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { studentName } from '../data/planning';
 import type { AppData } from '../data/schema';
 import { formatDate, upcomingWeek, weekNumber } from '../domain/time';
+import { isAppleMobile } from '../start/device';
 import { useNow } from '../ui/useNow';
 import { nextStep, openTasks, type NextStep, type Task } from './nextSteps';
 import { Notices } from './Notices';
@@ -123,7 +124,9 @@ function NextStepCard({ data, step, now, onShare, onPaste }: NextStepCardProps) 
       return (
         <Step
           title={step.reason === 'shared' ? 'Warte auf Antworten' : 'Kommende Woche ist nichts mehr frei'}
-          text="Kommt eine Antwort in WhatsApp an? Kopiere die ganze Nachricht und füge sie hier ein. Von allein kommt sie nicht in die App."
+          text={isAppleMobile()
+            ? 'Kommt eine Antwort in WhatsApp an? Kopiere die ganze Nachricht und füge sie hier ein. Von allein kommt sie nicht in die App.'
+            : 'Kommt eine Antwort in WhatsApp an? Tippe dort auf den Link, dann kannst du den Termin gleich eintragen. Öffnet er sich in einem anderen Browser, kopiere die Nachricht und füge sie hier ein.'}
         >
           <button type="button" className="primary" onClick={onPaste}>Antwort aus WhatsApp einfügen</button>
         </Step>

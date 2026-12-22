@@ -35,6 +35,11 @@ describe('parseHash', () => {
     },
   );
 
+  it('opens the page for accepting a reply', () => {
+    expect(parseHash('#/eintragen=abc')).toEqual({ area: 'accept', kind: 'request', payload: 'abc' });
+    expect(parseHash('#/absage=abc')).toEqual({ area: 'accept', kind: 'cancellation', payload: 'abc' });
+  });
+
   it('rejects links that are too long', () => {
     expect(parseHash(`#w=${'a'.repeat(MAX_LINK_LENGTH)}`)).toEqual({ area: 'invalidLink' });
   });

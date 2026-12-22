@@ -370,3 +370,10 @@ summary { min-height: var(--tap); padding: 12px 0; font-weight: 600; cursor: poi
 .more-steps { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 16px; }
 .more-steps button, .more-steps .button { justify-content: center; width: 100%; margin: 0; }
 .button.secondary { border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+
+.accept { margin: 8px 0 16px; padding: 0; list-style: none; }
+.accept li { margin-top: 10px; }
+.accept button { width: 100%; min-height: 60px; padding: 8px 16px; }
+.accept small { display: block; margin-top: 4px; }
+/* Without the navigation the bar would only cover the message. */
+:not(.with-nav) > .page .undo-bar { position: static; }

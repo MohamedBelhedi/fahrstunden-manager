@@ -1,8 +1,9 @@
-import { addDays, berlinToInstant, instantToBerlin, type LocalDate } from '../domain/time';
-import { confirmedInWeek, newMessage, wasMoved } from './outbox';
-import { openRequestsOf, wishStatus } from './planning';
+import { addDays, berlinToInstant, formatLongDate, formatTime, instantToBerlin, type LocalDate } from '../domain/time';
+import { confirmedInWeek, isSameSlot, newMessage, wasMoved } from './outbox';
+import { newAppointment, openRequestsOf, replyWrites, wishStatus, writeAppointments, type RequestImport } from './planning';
+import type { Slot } from '../links/slots';
 import type { AppData, StoredAppointment } from './schema';
-import { runSilently, runStep, StalePreviewError, type Write } from './steps';
+import { runSilently, runStep, StalePreviewError, withWrites, type Write } from './steps';
 
 export interface PendingAnswer {
   studentId: string;
@@ -44,6 +45,26 @@ export function prepareAnswers(weekId: LocalDate, chosen: readonly Pick<PendingA
         ),
       ];
     });
+  });
+}
+
+/** Stores the reply, fixes one of its times and prepares the confirmation, all in one step. */
+export function acceptWish(name: string, item: RequestImport, slot: Slot): Promise<void> {
+  return runStep(`${name} eingetragen: ${formatLongDate(slot.date)}, ${formatTime(slot.start)}`, (data) => {
+    const imported = replyWrites(data, [item], [], Date.now());
+    const next = withWrites(data, imported);
+    const request = next.requests.find((r) => r.id === item.request.id);
+    if (!request?.slots.some((wish) => isSameSlot(wish, slot))) throw new StalePreviewError();
+    const { studentId, weekId } = request;
+    const isPrepared = data.outbox.some(
+      (m) => m.type === 'confirmation' && m.sentAt === null && m.studentId === studentId && m.weekId === weekId,
+    );
+    return [
+      ...imported,
+      ...writeAppointments(next, [newAppointment(studentId, slot, crypto.randomUUID())]),
+      { store: 'requests', key: request.id, value: { ...request, status: 'done' } },
+      ...(isPrepared ? [] : [newMessage({ type: 'confirmation', studentId, weekId })]),
+    ];
   });
 }
 

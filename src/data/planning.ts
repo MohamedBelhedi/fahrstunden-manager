@@ -73,7 +73,7 @@ export function newAppointment(studentId: string, { date, start, end }: Slot, id
 
 const slotText = ({ date, start }: Slot) => `${formatLongDate(date)}, ${formatTime(start)}`;
 
-function writeAppointments(data: AppData, candidates: StoredAppointment[]): Write[] {
+export function writeAppointments(data: AppData, candidates: StoredAppointment[]): Write[] {
   const problems = findProblems(data, candidates, Date.now());
   if (problems.length > 0) throw new PlacementError(problems);
   return candidates.map((value) => ({ store: 'appointments', key: value.id, value }));
@@ -150,6 +150,12 @@ export function setRequestStatus(name: string, id: string, status: StoredRequest
   });
 }
 
+/** Students whose name fits, ignoring case and spaces. */
+export function matchStudents(data: AppData, { firstName, lastName }: Pick<SlotRequest, 'firstName' | 'lastName'>): Student[] {
+  const key = nameKey(firstName, lastName);
+  return data.students.filter((student) => nameKey(student.firstName, student.lastName) === key);
+}
+
 export function openRequestsOf(data: AppData, studentId: string, weekId: LocalDate): StoredRequest[] {
   return data.requests.filter((r) => r.status === 'open' && r.studentId === studentId && r.weekId === weekId);
 }
@@ -201,41 +207,44 @@ function cancelByStudent(data: AppData, { studentId, appointmentId, arrivedAt }:
 export function importReplies(items: readonly RequestImport[], cancellations: readonly CancellationImport[] = []): Promise<void> {
   const count = items.length + cancellations.length;
   const label = count === 1 ? '1 Nachricht übernommen' : `${count} Nachrichten übernommen`;
-  return runStep(label, (data) => {
-    const now = Date.now();
-    const students = new Map<string, Student>();
-    const requests = new Map<string, StoredRequest>();
-    const replaced = new Map<string, StoredRequest>();
+  return runStep(label, (data) => replyWrites(data, items, cancellations, Date.now()));
+}
 
-    for (const { request, studentId: chosenId, replaceConfirmed } of items) {
-      const { id, weekId, firstName, lastName, slots } = request;
-      if (requests.has(id) || data.requests.some((known) => known.id === id)) continue;
-      if (isWeekOver(weekId, now)) throw new StalePreviewError();
-      if (chosenId !== null && !data.students.some((student) => student.id === chosenId)) throw new StalePreviewError();
+export function replyWrites(
+  data: AppData, items: readonly RequestImport[], cancellations: readonly CancellationImport[], now: number,
+): Write[] {
+  const students = new Map<string, Student>();
+  const requests = new Map<string, StoredRequest>();
+  const replaced = new Map<string, StoredRequest>();
 
-      let studentId = chosenId;
-      if (studentId === null) {
-        const key = nameKey(firstName, lastName);
-        const student = students.get(key) ?? {
-          id: crypto.randomUUID(), firstName, lastName, phone: '', note: '', active: true,
-        };
-        students.set(key, student);
-        studentId = student.id;
-      }
-      const previous = openRequestsOf(data, studentId, weekId);
-      if (previous.length > 0 && !replaceConfirmed) throw new StalePreviewError();
-      for (const old of previous) replaced.set(old.id, { ...old, status: 'done' });
-      for (const [otherId, other] of requests) {
-        if (other.studentId === studentId && other.weekId === weekId) requests.set(otherId, { ...other, status: 'done' });
-      }
-      requests.set(id, { id, weekId, studentId, slots, receivedAt: now, status: 'open' });
+  for (const { request, studentId: chosenId, replaceConfirmed } of items) {
+    const { id, weekId, firstName, lastName, slots } = request;
+    if (requests.has(id) || data.requests.some((known) => known.id === id)) continue;
+    if (isWeekOver(weekId, now)) throw new StalePreviewError();
+    if (chosenId !== null && !data.students.some((student) => student.id === chosenId)) throw new StalePreviewError();
+
+    let studentId = chosenId;
+    if (studentId === null) {
+      const key = nameKey(firstName, lastName);
+      const student = students.get(key) ?? {
+        id: crypto.randomUUID(), firstName, lastName, phone: '', note: '', active: true,
+      };
+      students.set(key, student);
+      studentId = student.id;
     }
-    return [
-      ...cancellations.flatMap((cancellation) => cancelByStudent(data, cancellation, now)),
-      ...[...students.values()].map((value): Write => ({ store: 'students', key: value.id, value })),
-      ...[...replaced.values(), ...requests.values()].map((value): Write => ({ store: 'requests', key: value.id, value })),
-    ];
-  });
+    const previous = openRequestsOf(data, studentId, weekId);
+    if (previous.length > 0 && !replaceConfirmed) throw new StalePreviewError();
+    for (const old of previous) replaced.set(old.id, { ...old, status: 'done' });
+    for (const [otherId, other] of requests) {
+      if (other.studentId === studentId && other.weekId === weekId) requests.set(otherId, { ...other, status: 'done' });
+    }
+    requests.set(id, { id, weekId, studentId, slots, receivedAt: now, status: 'open' });
+  }
+  return [
+    ...cancellations.flatMap((cancellation) => cancelByStudent(data, cancellation, now)),
+    ...[...students.values()].map((value): Write => ({ store: 'students', key: value.id, value })),
+    ...[...replaced.values(), ...requests.values()].map((value): Write => ({ store: 'requests', key: value.id, value })),
+  ];
 }
 
 export type WishStatus =

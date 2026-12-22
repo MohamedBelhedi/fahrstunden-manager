@@ -85,7 +85,7 @@ interface OpenMessageProps {
   onDiscard: () => void;
 }
 
-function OpenMessage({ data, message, now, busy, onSent, onDiscard }: OpenMessageProps) {
+export function OpenMessage({ data, message, now, busy, onSent, onDiscard }: OpenMessageProps) {
   /** The text that was handed to the messenger. The plan may change before it is checked off. */
   const [sharedText, setSharedText] = useState<string | null>(null);
   const text = messageText(data, message, now);

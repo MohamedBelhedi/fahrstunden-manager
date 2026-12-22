@@ -124,7 +124,7 @@ async function transact(decide: (data: AppData) => Write[]): Promise<{ before: W
 }
 
 /** The data as it will be after the writes. */
-function withWrites(data: AppData, writes: readonly Write[]): AppData {
+export function withWrites(data: AppData, writes: readonly Write[]): AppData {
   const next: AppData = { ...data };
   for (const { store, key, value } of writes) {
     const keyOf = (entry: object) => ('id' in entry ? entry.id : 'date' in entry ? entry.date : undefined);

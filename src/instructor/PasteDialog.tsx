@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
-  classifyArrival, importReplies, openRequestsOf, studentName, wishStatus, type CancellationImport, type RequestImport,
+  classifyArrival, importReplies, matchStudents, openRequestsOf, studentName, wishStatus, type CancellationImport, type RequestImport,
 } from '../data/planning';
 import type { AppData, StoredAppointment, StoredRequest } from '../data/schema';
 import { nameKey } from '../domain/person';
@@ -11,7 +11,7 @@ import {
 } from '../domain/time';
 import type { Cancellation } from '../links/cancellationLink';
 import { MAX_PASTE_LENGTH, parseReplies, type Reply } from '../links/replies';
-import type { SlotRequest } from '../links/requestLink';
+import { encodeRequest, type SlotRequest } from '../links/requestLink';
 import { slotKey } from '../links/slots';
 import { Dialog, ErrorText } from '../ui/Dialog';
 import { useAction } from '../ui/useAction';
@@ -55,12 +55,13 @@ interface CancellationEntry {
 interface PasteDialogProps {
   data: AppData;
   now: number;
+  initialText?: string;
   onImported: (weekId: LocalDate) => void;
   onClose: () => void;
 }
 
-export function PasteDialog({ data, now, onImported, onClose }: PasteDialogProps) {
-  const [text, setText] = useState('');
+export function PasteDialog({ data, now, initialText = '', onImported, onClose }: PasteDialogProps) {
+  const [text, setText] = useState(initialText);
   const [choices, setChoices] = useState<Readonly<Record<string, Choice>>>({});
   const [canPaste, setCanPaste] = useState(true);
   const { busy, error, run } = useAction();
@@ -133,6 +134,9 @@ export function PasteDialog({ data, now, onImported, onClose }: PasteDialogProps
           </p>
         </>
       )}
+      {replies.length === 1 && entries[0]?.state === 'ready' && (
+        <a className="button" href={`#/eintragen=${encodeRequest(entries[0].request)}`}>Uhrzeit wählen und bestätigen</a>
+      )}
       {entries.map((entry) => (
         <EntryPreview
           key={entry.request.id} data={data} preview={preview} entry={entry} now={now}
@@ -203,11 +207,6 @@ function buildEntries(
     ...entry,
     isOutdated: entry.isIncluded && entries.some((later, at) => at > index && later.isIncluded && person(later) === person(entry)),
   }));
-}
-
-function matchStudents(data: AppData, { firstName, lastName }: SlotRequest) {
-  const key = nameKey(firstName, lastName);
-  return data.students.filter((student) => nameKey(student.firstName, student.lastName) === key);
 }
 
 /** Placeholder id for a student who is not stored yet. Matches how the import groups new students. */

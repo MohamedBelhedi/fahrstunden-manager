@@ -103,11 +103,20 @@ test('free cancellation, and none after the start', async ({ page, browser }) =>
   await student.getByRole('button', { name: /absagen$/ }).click();
   await dialog(student).getByRole('button', { name: 'Kostenlos absagen' }).click();
   await expect(student.locator('.message')).toContainText('(kostenlos)');
+  const payload = /#c=([\w-]+)$/.exec(await student.locator('.message').innerText())![1]!;
   await setTime(student, '2026-12-21T08:00:00Z');
   await student.reload();
   await expect(student.getByText('Eine Absage ist nicht mehr möglich.')).toBeVisible();
   await expect(student.getByRole('button', { name: /absagen$/ })).toHaveCount(0);
   await student.context().close();
+
+  // The instructor opens the cancellation link instead of copying it.
+  await setTime(page, '2026-12-20T08:05:00Z');
+  await page.goto(`./#/absage=${payload}`);
+  await expect(dialog(page)).toContainText('Absage: Test Eins');
+  await dialog(page).getByRole('button', { name: 'Gerade eben' }).click();
+  await dialog(page).getByRole('button', { name: '1 Nachricht übernehmen' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Start');
 });
 
 test('a moved appointment prepares a message with old and new time', async ({ page, browser }) => {

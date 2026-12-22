@@ -1,8 +1,7 @@
 import { isBackupDue } from '../data/backup';
 import { updateSettings } from '../data/repository';
 import type { AppData } from '../data/schema';
-
-const isInstalled = () => window.matchMedia?.('(display-mode: standalone)').matches ?? false;
+import { isInstalled } from '../start/device';
 
 export function Notices({ data, now }: { data: AppData; now: number }) {
   return (

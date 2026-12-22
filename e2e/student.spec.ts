@@ -134,23 +134,66 @@ test('a student without a link never lands in the planner', async ({ page, brows
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Start');
 });
 
-test('an opened reply link shows the wishes and the way into the plan', async ({ page }) => {
+test('a tapped reply link leads straight to the confirmation', async ({ page }, testInfo) => {
+  await page.goto(await createWeekLink(page));
+  await page.getByLabel('Vorname').fill('Test');
+  await page.getByLabel('Nachname').fill('Eins');
+  const monday = page.getByRole('region', { name: /^Montag/ });
+  await monday.getByLabel('08:00–09:00').check();
+  await monday.getByLabel('10:00–11:00').check();
+  await page.getByRole('button', { name: 'Senden' }).click();
+  const link = /http\S+$/.exec(await page.locator('.message').innerText())![0];
+  await page.goto(link);
+
+  if (testInfo.project.name === 'iphone') {
+    // Safari may not hold the data of the installed app, so nothing happens without an explicit choice.
+    await expect(page.getByText('Noch nicht eingetragen.')).toBeVisible();
+    await page.getByRole('link', { name: 'Hier übernehmen' }).click();
+  }
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Termin eintragen');
+  await page.getByRole('button', { name: 'Montag 21.12.2026, 08:00–09:00 eintragen' }).click();
+  await expect(page.locator('.message')).toContainText('Deine festen Termine: Montag, 21.12.2026, 08:00. Ansehen');
+  await page.getByRole('button', { name: 'Montag 21.12.2026, 10:00–11:00 auch eintragen' }).click();
+  await expect(page.locator('.message')).toContainText('08:00 und Montag, 21.12.2026, 10:00');
+  await page.getByRole('button', { name: /gesendet, abhaken$/ }).click();
+  await expect(page.getByText('✓ Der Termin steht im Plan.')).toBeVisible();
+
+  // Opening the same link again must not create anything twice.
+  await page.reload();
+  await expect(page.getByText('✓ Fest eingetragen')).toHaveCount(2);
+  await page.goto('./#/woche');
+  await expect(page.getByRole('region', { name: /^Montag/ }).locator('.appointment')).toHaveCount(2);
+});
+
+test('a reply link opened by someone else is only a hint', async ({ page, browser }) => {
+  await page.goto(await createWeekLink(page));
+  await page.getByLabel('Vorname').fill('Test');
+  await page.getByLabel('Nachname').fill('Eins');
+  await page.getByRole('region', { name: /^Montag/ }).getByLabel('08:00–09:00').check();
+  await page.getByRole('button', { name: 'Senden' }).click();
+  const link = /http\S+$/.exec(await page.locator('.message').innerText())![0];
+  const context = await browser.newContext({ viewport: { width: 320, height: 700 } });
+  const student = await context.newPage();
+  await student.goto(link);
+  await expect(student.getByText('Noch nicht eingetragen.')).toBeVisible();
+  await expect(student.getByRole('region', { name: 'Wünsche' })).toContainText('Montag 21.12.2026, 08:00–09:00');
+  await expect(student.getByRole('region', { name: 'Für Schüler' })).toContainText('Er bekommt sie nicht automatisch.');
+  await context.close();
+});
+
+test('pasting a single reply offers the short way as well', async ({ page }) => {
   await page.goto(await createWeekLink(page));
   await page.getByLabel('Vorname').fill('Test');
   await page.getByLabel('Nachname').fill('Eins');
   await page.getByRole('region', { name: /^Montag/ }).getByLabel('08:00–09:00').check();
   await page.getByRole('button', { name: 'Senden' }).click();
   const message = await page.locator('.message').innerText();
-  await page.goto(/http\S+$/.exec(message)![0]);
-  await expect(page.getByText('Noch nicht eingetragen.')).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Wünsche' })).toContainText('Montag 21.12.2026, 08:00–09:00');
-
-  await page.getByRole('link', { name: 'Weiter zu „Wünsche“' }).click();
-  await page.getByRole('button', { name: 'Nachricht einfügen' }).click();
-  const dialog = page.getByRole('dialog');
-  await dialog.getByRole('textbox', { name: 'Nachrichten' }).fill(message);
-  await dialog.getByRole('combobox').selectOption('new');
-  await dialog.getByRole('button', { name: '1 Nachricht übernehmen' }).click();
-  await page.getByRole('button', { name: /08:00–09:00 fest eintragen$/ }).click();
-  await expect(page.getByRole('region', { name: /^Montag/ }).locator('.appointment')).toContainText('Test Eins');
+  await page.goto('./#/uebersicht');
+  await page.getByRole('button', { name: 'Antwort aus WhatsApp einfügen' }).click();
+  await page.getByRole('dialog').getByRole('textbox', { name: 'Nachrichten' }).fill(message);
+  await page.getByRole('link', { name: 'Uhrzeit wählen und bestätigen' }).click();
+  await page.getByRole('button', { name: 'Montag 21.12.2026, 08:00–09:00 eintragen' }).click();
+  await expect(page.getByRole('heading', { name: 'Jetzt Bescheid geben' })).toBeVisible();
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
 });

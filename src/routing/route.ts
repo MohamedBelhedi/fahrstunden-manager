@@ -24,6 +24,8 @@ export type Route =
   | { area: 'student'; kind: 'week' | 'appointments'; payload: string }
   /** Meant for the instructor app: request (#r=) or cancellation (#c=). */
   | { area: 'reply'; kind: 'request' | 'cancellation'; payload: string }
+  /** The instructor accepts a reply, reached from the reply link or after pasting. */
+  | { area: 'accept'; kind: 'request' | 'cancellation'; payload: string }
   | { area: 'invalidLink' };
 
 /** Maximum length of a complete link, see CLAUDE.md section 11. */
@@ -36,6 +38,11 @@ export function parseHash(hash: string): Route {
   if (value === '' || value === '/') return { area: 'start' };
   if (value === '/start') return { area: 'choice' };
   if (value === '/meine-termine') return { area: 'studentHome' };
+
+  const accept = /^\/(eintragen|absage)=([A-Za-z0-9_-]+)$/.exec(value);
+  if (accept && value.length <= MAX_LINK_LENGTH) {
+    return { area: 'accept', kind: accept[1] === 'absage' ? 'cancellation' : 'request', payload: accept[2]! };
+  }
 
   if (value.startsWith('/')) {
     const path = value.slice(1);
